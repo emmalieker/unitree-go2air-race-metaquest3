@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "unitree-go2air-race-metaquest3: Meta Quest 3 obstacle race referee for the Unitree Go2 Air robot dog with pluggable steering scripts (digital twin)"
+type: software
+authors:
+  - family-names: "Lieker"
+    given-names: "Emma L. D."
+version: 2.8.1
+date-released: 2026-12-14
+license: MIT
+keywords:
+  - unitree
+  - go2
+  - robot dog
+  - quadruped
+  - robotics
+  - mujoco
+  - digital twin
+  - webxr
+  - meta quest 3
+  - race
+  - obstacle course
+  - teleoperation
+repository-code: "https://github.com/emmalieker/unitree-go2air-race-metaquest3"

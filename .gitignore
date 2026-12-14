@@ -1,0 +1,21 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Run-time output: logs and the self-signed Wi-Fi certificate (private key: never commit)
+logs/
+certs/
+
+# Race data (rankings with player names, recorded runs): remove these lines to version them
+data/
+
+# Backups and delivery bundles
+*_backup.*
+*.bak
+*.zip
+
+# Old backups (local only)
+ARCHIVE/

@@ -1,0 +1,7 @@
+file,name,seconds,raw_seconds,penalties,finished,laps,steering,course,date_time
+computer_1lap_handheld.csv,Computer,100.09,100.09,0.0,yes,1,handheld,oval 53 m split beam chicane 3,2026-12-11 04:49:31
+computer_1lap_tilt.csv,Computer,100.09,100.09,0.0,yes,1,tilt,oval 53 m split beam chicane 3,2026-12-11 04:49:31
+computer_2lap_handheld.csv,Computer,217.24,217.24,0.0,yes,2,handheld,oval 53 m split beam chicane 3,2026-12-11 04:54:56
+computer_2lap_tilt.csv,Computer,217.24,217.24,0.0,yes,2,tilt,oval 53 m split beam chicane 3,2026-12-11 04:54:56
+computer_3lap_handheld.csv,Computer,334.19,334.19,0.0,yes,3,handheld,oval 53 m split beam chicane 3,2026-12-11 05:06:00
+computer_3lap_tilt.csv,Computer,334.19,334.19,0.0,yes,3,tilt,oval 53 m split beam chicane 3,2026-12-11 05:06:00

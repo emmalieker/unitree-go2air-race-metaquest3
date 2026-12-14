@@ -1,0 +1,12 @@
+{
+ "loop_from_s": 13.6,
+ "length_s": 26.7,
+ "clips": [
+  "p1_solo_lose",
+  "p1_solo_win",
+  "p1_wins",
+  "p2_solo_lose",
+  "p2_solo_win",
+  "p2_wins"
+ ]
+}
