@@ -105,7 +105,7 @@ v2.1.0 (2026-12-11): demo loop: the race menu comes back after every run (MENU_A
   COMPUTER opponent (simulated runs in COMPUTER_RUNS_DIR, make_computer_runs.py), name reserved.
 v2.0.3 (2026-12-11): Windows-ready: twins open their MuJoCo window with plain python, steering scripts
   are stopped with Ctrl+Break (own process group), Wi-Fi certificate without openssl ('cryptography').
-Author: Emma L. D. Lieker, 2026-12-08 (2.1.0-2.3.0: 2026-12-11, 2.3.1-2.8.2: 2026-12-14), Version 2.8.2
+Author: Emma L. D. Lieker, 2026-12-08 (2.1.0-2.3.0: 2026-12-11, 2.3.1-2.8.3: 2026-12-14), Version 2.8.3
 """
 
 # =============================================================================
@@ -201,6 +201,8 @@ OPEN_DESK      = False          # open the race desk (operator page) at start
 # ---- Projector page /show (first screen for bystanders) ----
 OPEN_SHOW      = True           # open http://localhost:8447/show at start (projector: F11 = full screen)
 SHOW_NAMES     = False          # False = projector shows "Player 1"/"Player 2", no names (data protection)
+BOARD_NAMES    = True           # leaderboards show the chosen names (players pick names for the board)
+LOST_LABEL     = "Lost"         # shown instead of "DNF" (no finish in time / stopped)
 SPECTATOR_ON   = True           # bird's-eye view of both dogs (race_spectator.py); toggle on the page
 SPECTATOR_PORT = 8496           # spectator MJPEG: http://127.0.0.1:8496/stream.mjpg (this computer only)
 SPECTATOR_SIZE = (1280, 720)
@@ -556,6 +558,11 @@ def anon_ghost(row):
     if not row:
         return "ghost"
     return COMPUTER_NAME if reserved(row["name"]) else "best run"
+
+
+def board_name(name):
+    """Name on a leaderboard (BOARD_NAMES True: the chosen name)."""
+    return shown_name(name) if BOARD_NAMES else public_name(name)
 
 
 def public_name(name):
@@ -988,7 +995,7 @@ class Race:
         stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         for i, p in enumerate(self.players):
             if len(res) == 1:
-                result, big = ("solo", "FINISHED") if p.total is not None else ("dnf", "DNF")
+                result, big = ("solo", "FINISHED") if p.total is not None else ("dnf", LOST_LABEL)
                 small = fmt_time(p.total) if p.total is not None else "no finish in time"
             elif tie:
                 result, big, small = "tie", "TIE!", f"both {fmt_time(p.total)}"
@@ -996,7 +1003,7 @@ class Race:
                 result, big, small = "win", "YOU WIN!", (f"by {margin:.2f} s" if margin else "")
             else:
                 result = "dnf" if p.total is None and p.dnf else "lose"   # END_AT_FIRST: stopped = lose
-                big = "DNF" if p.total is None and p.dnf else "YOU LOSE"
+                big = LOST_LABEL if p.total is None and p.dnf else "YOU LOSE"
                 small = (f"{res[win]['name']} wins" + (f" by {margin:.2f} s" if margin and p.total is not None else "")
                          if win is not None else "")
             self.banner[p.k] = (big, small)
@@ -1085,7 +1092,7 @@ class Race:
              "lobby": {"http": LOBBY_PORTS[p.k] if _USB else None, "https": LOBBY_WIFI_PORTS[p.k] if _WIFI else None},
              "opp": None, "hint": "", "vr_menu": VR_MENU, "anon_name": f"Player {p.k + 1}"}
         v["anon_banner"] = self.ref.show_banner(self, p)            # projector mirror (?anon=1): no names
-        v["anon_top"] = ([[rk, public_name(nm), tm, mine] for rk, nm, tm, mine in v["top"]] if v["top"] else None)
+        v["anon_top"] = ([[rk, board_name(nm), tm, mine] for rk, nm, tm, mine in v["top"]] if v["top"] else None)
         left = self.live_left(now)
         if self.live and len(self.players) < 2:
             v["hint"] = (f"Waiting for a live opponent: {math.ceil(left)} s, then you race {_FALLBACK_TEXT.get(LIVE_FALLBACK, LIVE_FALLBACK)}"
@@ -1494,7 +1501,7 @@ class Referee:
         big, small = b
         label = f"Player {p.k + 1}"
         big = {"YOU WIN!": f"{label} WINS!", "YOU LOSE": label, "FINISHED": f"{label} FINISHED",
-               "DNF": f"{label}: DNF", "TIE!": "TIE!"}.get(big, big)
+               LOST_LABEL: f"{label}: {LOST_LABEL}", "TIE!": "TIE!"}.get(big, big)
         if not SHOW_NAMES and r.live and len(r.players) == 2 and " wins" in small:
             o = r.players[1] if p is r.players[0] else r.players[0]
             small = f"Player {o.k + 1} wins" + small.split(" wins", 1)[1]
@@ -1557,7 +1564,7 @@ class Referee:
                        "mirror": mirror if (p.link and self.views_on) else None})
         laps, steering = group or (self.players[0].laps, self.players[0].steering)
         boards = [{"steering": s_, "laps": int(laps),
-                   "rows": [[rk, public_name(nm), tm] for rk, nm, tm, _m in top_rows(laps, s_)[:BOARD_TOP_N]]}
+                   "rows": [[rk, board_name(nm), tm] for rk, nm, tm, _m in top_rows(laps, s_)[:BOARD_TOP_N]]}
                   for s_ in STEERING_SCRIPTS]
         self.check_record(now)
         urls = ([] if SHOW_JOIN == "off" else
@@ -1929,7 +1936,7 @@ function render() {
   const active = st.players.filter(p => ['ready', 'countdown', 'running', 'results'].includes(p.state) || p.ready);
   $('hud').innerHTML = active.map(p => { const pct = Math.round(100 * (p.frac || 0));
     return `<div class="card tm" style="border-color:${p.color}"><b>${p.label}</b> · ${p.steering}${p.lap ? ' · lap ' + p.lap[0] + '/' + p.lap[1] : ''}
-     <div class="clock">${p.dnf ? 'DNF' : fmt(p.total !== null ? p.total : p.t)}${p.pen && !p.dnf ? `<span class="pen">+${p.pen.toFixed(0)} s</span>` : ''}</div>
+     <div class="clock">${p.dnf ? '__LOST__' : fmt(p.total !== null ? p.total : p.t)}${p.pen && !p.dnf ? `<span class="pen">+${p.pen.toFixed(0)} s</span>` : ''}</div>
      <div class="bar"><i style="width:${pct}%;background:${p.color}"></i></div>
      ${p.ghost ? `<div class="gh">vs ${p.ghost.label} ${p.ghost.total !== null ? fmt(p.ghost.total) : Math.round(100 * (p.ghost.frac || 0)) + '%'}</div>` : ''}</div>`; }).join('');
   const cd = active.find(p => p.count !== null && p.count !== undefined) , go = active.some(p => p.go);
@@ -2088,7 +2095,7 @@ def make_lobby_app(ref, p):
     async def show_page(_r):
         t = show_text()
         n_join = 0 if SHOW_JOIN == "off" else 1 if SHOW_JOIN == "one" else N_PLAYERS
-        page = (SHOW.replace("__BOARD_RIGHT__", f"{3 + 11.5 * n_join + max(0, n_join - 1) + 1.5 if n_join else 3:g}vw"))
+        page = (SHOW.replace("__LOST__", LOST_LABEL).replace("__BOARD_RIGHT__", f"{3 + 11.5 * n_join + max(0, n_join - 1) + 1.5 if n_join else 3:g}vw"))
         page = (page.replace("__HOW_STYLE__", HOW_STYLE).replace("__FORGET_KEY__", FORGET_KEY).replace("__HOW_SWITCH_MS__", str(int(HOW_SWITCH_S * 1000)))
                 .replace("__SHOW_T__", json.dumps(t, ensure_ascii=False)).replace("__REC_MS__", str(int(NEW_RECORD_S * 1000)))
                 .replace("{{sfx}}", "" if HOW_LANG == "en" else "_" + HOW_LANG))

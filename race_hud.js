@@ -13,7 +13,7 @@
 //         and scales the picture to fill the frame (no black bar below).
 // v1.5.0: st.race.new_race: the results stay with a NEW RACE button (a fresh trigger pull, or Enter on the
 //         desktop, sends {new_race}); "NEW RECORD!" above the result when the run set the best time.
-// Author: Emma L. D. Lieker, 2026-12-08 (1.1.0-1.3.0: 2026-12-11, 1.4.0-1.5.0: 2026-12-14), Version 1.5.0
+// Author: Emma L. D. Lieker, 2026-12-08 (1.1.0-1.3.0: 2026-12-11, 1.4.0-1.5.1: 2026-12-14), Version 1.5.1
 (function () {
   const BTN = {trigger: 0, grip: 1, stick: 3};        // WebXR xr-standard gamepad buttons
   const PULL = 0.5;                                    // a trigger / grip counts as held from half way
@@ -167,7 +167,7 @@
     box(8, top, bw, bh); ctx.fillStyle = r.color; ctx.fillRect(8, top, 8, bh);
     txt(ANON ? (r.anon_name || r.tag) : `${r.tag} ${r.name}`, 8 + bw / 2, top + fs * 0.7, Math.round(fs * 0.8), '#fff', bw - 24);
     const clock = r.total !== null ? r.total : r.t;
-    txt(r.dnf ? 'DNF' : fmt(clock), 8 + bw / 2, top + fs * 1.85, Math.round(fs * 1.2), r.total !== null ? '#7f7' : '#fff', bw - 24);
+    txt(r.dnf ? 'Lost' : fmt(clock), 8 + bw / 2, top + fs * 1.85, Math.round(fs * 1.2), r.total !== null ? '#7f7' : '#fff', bw - 24);
     if (r.pen) txt(`+${r.pen.toFixed(0)} s penalty`, 8 + bw / 2, top + bh + fs * 0.5, Math.round(fs * 0.6), '#f88', bw);
     // lap chip + checkpoint chips
     let cx = 8; const cy = top + bh + fs * 1.1, ch = Math.round(fs * 1.1);
@@ -184,7 +184,7 @@
       ctx.fillRect(px, y, Math.max(4, pw * f), fs * 0.9); txt(t, px + pw / 2, y + fs * 0.45, Math.round(fs * 0.55), '#fff', pw - 8); };
     bar(py, r.frac || 0, r.color, `YOU  ${Math.round((r.frac || 0) * 100)}%`);
     if (r.opp) bar(py + fs * 1.05, r.opp.frac || 0, r.opp.color,
-      `${ANON ? (r.opp.anon || 'opponent') : r.opp.name}  ${r.opp.total !== null ? fmt(r.opp.total) : r.opp.dnf ? 'DNF' : Math.round((r.opp.frac || 0) * 100) + '%'}`);
+      `${ANON ? (r.opp.anon || 'opponent') : r.opp.name}  ${r.opp.total !== null ? fmt(r.opp.total) : r.opp.dnf ? 'Lost' : Math.round((r.opp.frac || 0) * 100) + '%'}`);
     // centre
     if (r.state === 'countdown' && r.count !== null) {
       txt('READY?', W / 2, H * 0.36, Math.round(H * 0.16), '#fff');
