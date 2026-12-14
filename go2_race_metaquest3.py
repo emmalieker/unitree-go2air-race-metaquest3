@@ -105,7 +105,7 @@ v2.1.0 (2026-12-11): demo loop: the race menu comes back after every run (MENU_A
   COMPUTER opponent (simulated runs in COMPUTER_RUNS_DIR, make_computer_runs.py), name reserved.
 v2.0.3 (2026-12-11): Windows-ready: twins open their MuJoCo window with plain python, steering scripts
   are stopped with Ctrl+Break (own process group), Wi-Fi certificate without openssl ('cryptography').
-Author: Emma L. D. Lieker, 2026-12-08 (2.1.0-2.3.0: 2026-12-11, 2.3.1-2.8.1: 2026-12-14), Version 2.8.1
+Author: Emma L. D. Lieker, 2026-12-08 (2.1.0-2.3.0: 2026-12-11, 2.3.1-2.8.2: 2026-12-14), Version 2.8.2
 """
 
 # =============================================================================
@@ -1921,8 +1921,9 @@ function render() {
   $('board').innerHTML = st.boards.map((b, i) => `<div class="card"><h3>${boardHead(b)}</h3><table id="bl${i}"></table></div>`).join('');
   st.boards.forEach((b, i) => board($('bl' + i), b.rows));
   recordFx();
-  $('join').innerHTML = st.urls.map((u, i) => `<div class="card" style="${u.color ? `border-top:.4vw solid ${u.color}` : ''}">
+  const jh = st.urls.map((u, i) => `<div class="card" style="${u.color ? `border-top:.4vw solid ${u.color}` : ''}">
     <b>${u.label}</b>${u.qr ? `<img src="${u.qr}" alt="" onerror="this.remove()">` : ''}${u.url ? `<div class="u">${u.url}</div>` : ''}</div>`).join('');
+  if ($('join')._h !== jh) { $('join')._h = jh; $('join').innerHTML = jh; }   // rebuild only on change: no QR reload flicker
   // race HUD
   $('hud').style.display = race ? 'flex' : 'none';
   const active = st.players.filter(p => ['ready', 'countdown', 'running', 'results'].includes(p.state) || p.ready);
