@@ -115,7 +115,7 @@ Player 1 stands on the **left** and Player 2 on the **right** (`PLAYER_SIDES`). 
 | `FORGET_KEY` | "x" | forget the saved choice of all headsets (terminal, `/race`, **Forget headsets** button on `/show`; kept in `data/join_epoch.txt`) |
 | `ATTRACT_VIDEO` | docs/attract.mp4 | start-screen video |
 
-The attract video comes from `make_attract_video.py`. It records two physics twins driven by "human-like" autopilots (speed drift, late steering, own side and own split beam, different strengths) and renders them with the spectator camera as a seamless loop. It also writes `docs/attract.gif`, a 3x time-lapse for this README.
+The attract video shows two physics twins driven by "human-like" autopilots (speed drift, late steering, own side and own split beam, different strengths) rendered with the spectator camera as a seamless loop (`docs/attract.gif` is a 3x time-lapse for this README).
 
 ## Result clips (winner Dance, loser Damping)
 
@@ -125,7 +125,7 @@ The projector's results screen plays a pre-rendered clip: the two dogs in the pl
 |:---:|:---:|
 | <img src="docs/results/p1_wins.jpg" width="380"> | <img src="docs/results/p2_wins.jpg" width="380"> |
 
-`make_result_clips.py` renders them with the race's own spectator scene from the twin repo's recordings (`data/actions/dance_1.csv`, `damping_1.csv`) into `docs/results/` (6 MP4s, about 8 MB, 1280x720, 30 fps, 26.7 s, no text labels). Both dogs start at `START_S` 0.5 s; the Dance plays twice and the race loops the second cycle from 13.6 s (`clips.json` `loop_from_s`, read at race start), and the Dance blends back to standing so the loop does not jump. Master values: `CLIP_SIZE`, `CLIP_FPS`, `WIN_ACTION`, `LOSE_ACTION`, `START_S`, `BLEND_S`, `DOG_XY_M`, `DOG_GAP_M`, `CAM_DIST_M`, `CAM_ELEV_DEG`, `CAM_HEIGHT_M`, `LABELS`. `RESULT_CLIPS False` in the race turns them off.
+The clips (`docs/results/`) are rendered from the real dog's recordings with the race's own spectator scene. `RESULT_CLIPS False` in the race turns them off.
 
 ## Headsets and how to play (pictograms)
 
@@ -145,7 +145,6 @@ The projector page shows these pictograms in its HOW TO PLAY card (`HOW_STYLE "p
 | <img src="docs/howto/step4_steer.png" width="260"> | **4** Left stick walks, right stick turns |
 | <img src="docs/howto/step5_checkpoints.png" width="260"> | **5** A missed obstacle adds `MISSED_PENALTY_S` (5 s) |
 
-Rebuild the pictograms with `python make_pictograms.py` (Pillow; photo cutouts in `docs/howto/photos/`, background removed with [rembg](https://github.com/danielgatis/rembg) BiRefNet).
 
 ## Windows setup (all Go2 Air repos)
 
@@ -181,7 +180,7 @@ Both files are plain CSV. You can edit or delete rows by hand; the rank column i
 
 Rows from v1.x have no laps or steering columns. They count as 1 lap, handheld.
 
-**Computer runs** (`computer_runs/`, the only race data in this repo; your `data/` stays private): made by `make_computer_runs.py`, which starts a headless twin and lets an autopilot drive the course (slalom, seesaw, chicane gaps, left split beam, tube) at `CRUISE_MPS` 0.6 / `OBSTACLE_MPS` 0.4 m/s, timed with the twin's simulation clock: 1 lap 1:40, one run per lap count, saved once per steering (the same run). Re-run it after changing the track or the speeds.
+**Computer runs** (`computer_runs/`, the only race data in this repo; your `data/` stays private): an autopilot drove the course (slalom, seesaw, chicane gaps, left split beam, tube) at `CRUISE_MPS` 0.6 / `OBSTACLE_MPS` 0.4 m/s, timed with the twin's simulation clock: 1 lap 1:40, one run per lap count, saved once per steering (the same run).
 
 ## How the steering scripts plug in
 
@@ -200,7 +199,6 @@ race menu (Quest) ──> referee ──starts──> steering script (handheld 
 | `go2_race_metaquest3.py` | referee: race menu, rules, records, ghost, desk, launcher |
 | `race_link.py` | the hook each steering script loads (WebSocket client to the referee) |
 | `race_hud.js` | race display drawn on the steering page (ready text, clock, laps, checkpoints, results) |
-| `make_result_clips.py` | renders the results clips in `docs/results/` (winner Dance, loser Damping) |
 | `race_world.py` | wrapper that loads the track from the twin repo (`twin_modules/race.py`) |
 | `run_with_twin.sh` | twin preset (shim on `PYTHONPATH`, `GO2_TWIN=1`) |
 

@@ -19,3 +19,6 @@ data/
 
 # Old backups (local only)
 ARCHIVE/
+
+# dev-only helper scripts, never published
+Misc/
