@@ -13,12 +13,16 @@
 //         and scales the picture to fill the frame (no black bar below).
 // v1.5.0: st.race.new_race: the results stay with a NEW RACE button (a fresh trigger pull, or Enter on the
 //         desktop, sends {new_race}); "NEW RECORD!" above the result when the run set the best time.
-// Author: Emma L. D. Lieker, 2026-12-08 (1.1.0-1.3.0: 2026-12-11, 1.4.0-1.5.1: 2026-12-14), Version 1.5.1
+// v1.6.0 (2026-12-17): menu rows may carry label2 (Japanese under the English label) and go_text (READY UP text).
+// v1.7.0 (2026-12-17): hold left X for st.race.quit_s = quit to the race menu ({quit}); st.race.quit_text drawn
+//         red at the upper left (fills white while held; not on projector mirrors; quit_text2 = Japanese line
+//         below). Desktop test: q.
+// Author: Emma L. D. Lieker, 2026-12-08 (1.1.0-1.3.0: 2026-12-11, 1.4.0-1.5.1: 2026-12-14, 1.6.0-1.7.0: 2026-12-17), Version 1.7.0
 (function () {
-  const BTN = {trigger: 0, grip: 1, stick: 3};        // WebXR xr-standard gamepad buttons
+  const BTN = {trigger: 0, grip: 1, stick: 3, x: 4};        // WebXR xr-standard gamepad buttons
   const PULL = 0.5;                                    // a trigger / grip counts as held from half way
   let xr = null, holdT0 = null, sent = false, menuT0 = null, frac = 0, dots = [false, false];
-  let confetti = [], seenConfetti = null, trigArmed = false, nrSent = false;
+  let confetti = [], seenConfetti = null, trigArmed = false, nrSent = false, quitT0 = null, quitF = 0, quitSent = false;
   if (navigator.xr && navigator.xr.requestSession) {   // remember the session to read the controllers
     const orig = navigator.xr.requestSession.bind(navigator.xr);
     navigator.xr.requestSession = async (...a) => { const s = await orig(...a); xr = s;
@@ -45,6 +49,7 @@
     if (MIRRORED || e.repeat || !R()) return;
     if (e.key === 'Enter') rsend(r0 && r0.state === 'results' && r0.new_race ? {new_race: true} : {ready: true});
     if (e.key === 'm') goMenu();
+    if (e.key === 'q' && r0 && r0.quit_s) rsend({quit: true});
   });
 
   function input(now) {                                // both ready buttons held / both sticks clicked
@@ -65,6 +70,10 @@
     if (both && canReady) { if (holdT0 === null) holdT0 = now; frac = Math.min(1, (now - holdT0) / (r.hold_s * 1000));
       if (frac >= 1 && !sent) { rsend({ready: true}); sent = true; } }
     else { holdT0 = null; frac = 0; sent = false; }
+    if (r.quit_s && val(pads.left, BTN.x) >= PULL) {    // hold left X = quit to the race menu
+      if (quitT0 === null) quitT0 = now; quitF = Math.min(1, (now - quitT0) / (r.quit_s * 1000));
+      if (quitF >= 1 && !quitSent) { quitSent = true; rsend({quit: true}); } }
+    else { quitT0 = null; quitF = 0; quitSent = false; }
     const clicks = val(pads.left, BTN.stick) >= PULL && val(pads.right, BTN.stick) >= PULL;
     if (clicks && r.state !== 'running' && r.state !== 'countdown') {
       if (menuT0 === null) menuT0 = now; else if (now - menuT0 > 600) { menuT0 = null; goMenu(); } }
@@ -131,8 +140,10 @@
         const y = y0 + i * rh, on = i === r.row, go = row.value === 'READY UP';
         if (on) { ctx.fillStyle = go ? 'rgba(40,170,70,0.9)' : 'rgba(255,255,255,0.16)'; ctx.fillRect(W * 0.13, y, W * 0.74, rh - 6); }
         else if (go) { ctx.fillStyle = 'rgba(40,170,70,0.45)'; ctx.fillRect(W * 0.13, y, W * 0.74, rh - 6); }
-        if (go) { txt('READY UP ▶', W / 2, y + rh / 2 - 3, Math.round(fs * 1.1), '#fff'); return; }
-        txt(row.label, W * 0.25, y + rh * 0.42, Math.round(fs * 0.7), '#bbb', W * 0.2);
+        if (go) { txt((row.go_text || 'READY UP') + ' ▶', W / 2, y + rh / 2 - 3, Math.round(fs * 1.1), '#fff', W * 0.7); return; }
+        if (row.label2) { txt(row.label, W * 0.25, y + rh * 0.28, Math.round(fs * 0.62), '#bbb', W * 0.2);   // English
+                          txt(row.label2, W * 0.25, y + rh * 0.62, Math.round(fs * 0.62), '#bbb', W * 0.2); }  // Japanese below
+        else txt(row.label, W * 0.25, y + rh * 0.42, Math.round(fs * 0.7), '#bbb', W * 0.2);
         const val = ANON && row.anon !== undefined ? row.anon : row.value, sub = ANON && row.anon_sub !== undefined ? row.anon_sub : row.sub;
         txt((on && row.lr ? '◀  ' : '') + val + (on && row.lr ? '  ▶' : ''), W * 0.6, y + rh * 0.38, fs, '#fff', W * 0.45);
         if (sub) txt(sub, W * 0.6, y + rh * 0.78, Math.round(fs * 0.5), '#ccc', W * 0.45);
@@ -168,6 +179,15 @@
     txt(ANON ? (r.anon_name || r.tag) : `${r.tag} ${r.name}`, 8 + bw / 2, top + fs * 0.7, Math.round(fs * 0.8), '#fff', bw - 24);
     const clock = r.total !== null ? r.total : r.t;
     txt(r.dnf ? 'Lost' : fmt(clock), 8 + bw / 2, top + fs * 1.85, Math.round(fs * 1.2), r.total !== null ? '#7f7' : '#fff', bw - 24);
+    if (r.quit_s && r.quit_text && !ANON) {             // "hold X to quit" (+ Japanese line): red, right of the name box
+      const qs = Math.round(fs * 0.75), qx = 8 + bw + 14;
+      [r.quit_text, r.quit_text2].filter(Boolean).forEach((t, i) => { const qy = top + fs * 0.7 + i * qs * 1.25;
+        ctx.font = `bold ${qs}px system-ui,sans-serif`; const qw = ctx.measureText(t).width;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(3, qs / 6); ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.strokeText(t, qx, qy);
+        ctx.fillStyle = '#ff3030'; ctx.fillText(t, qx, qy);
+        if (quitF > 0) { ctx.save(); ctx.beginPath(); ctx.rect(qx, qy - qs, qw * quitF, qs * 2); ctx.clip();
+          ctx.fillStyle = '#fff'; ctx.fillText(t, qx, qy); ctx.restore(); } }); }
     if (r.pen) txt(`+${r.pen.toFixed(0)} s penalty`, 8 + bw / 2, top + bh + fs * 0.5, Math.round(fs * 0.6), '#f88', bw);
     // lap chip + checkpoint chips
     let cx = 8; const cy = top + bh + fs * 1.1, ch = Math.round(fs * 1.1);

@@ -105,7 +105,16 @@ v2.1.0 (2026-12-11): demo loop: the race menu comes back after every run (MENU_A
   COMPUTER opponent (simulated runs in COMPUTER_RUNS_DIR, make_computer_runs.py), name reserved.
 v2.0.3 (2026-12-11): Windows-ready: twins open their MuJoCo window with plain python, steering scripts
   are stopped with Ctrl+Break (own process group), Wi-Fi certificate without openssl ('cryptography').
-Author: Emma L. D. Lieker, 2026-12-08 (2.1.0-2.3.0: 2026-12-11, 2.3.1-2.8.3: 2026-12-14), Version 2.8.3
+v2.10.0 (2026-12-17): /show Cancel (and Mac key r) sends BOTH players straight back to the race menu;
+  hold left X QUIT_HOLD_S in the headset = quit to the race menu ("hold X to quit" in red, upper left,
+  Japanese QUIT_TEXT_JA by MENU_LANG;
+  X = inset/teleport of the steering scripts is off in the race); /show shows each headset view as soon
+  as it connects, stacked under the Player cards (VIEWS_STACK_VW) outside the race.
+v2.9.0 (2026-12-17): MENU_LANG "en" | "ja" | "both" (default, user's request): race menu labels NAME,
+  LAPS, OPPONENT, STEERING and READY UP in English and/or Japanese (MENU_JA); names stay as typed.
+v2.8.4 (2026-12-17): "low" keeps the left Y button (screen head-centred <-> room-fixed, user's request);
+  steering scripts gyro 1.4.0 / handheld 1.6.0 recentre on the trigger between GO and the finish.
+Author: Emma L. D. Lieker, 2026-12-08 (2.1.0-2.3.0: 2026-12-11, 2.3.1-2.8.3: 2026-12-14, 2.8.4-2.10.0: 2026-12-17), Version 2.10.0
 """
 
 # =============================================================================
@@ -116,6 +125,9 @@ LAP_CHOICES    = (1, 2, 3)      # laps offered in the race menu (first = default
 LIVE_WAIT_S    = 20             # a lone LIVE player waits this long (countdown shown), then races LIVE_FALLBACK; None = wait forever
 LIVE_FALLBACK  = "rival"        # "rival" = best run of anyone (the Computer if none) | "computer" | "mine" | "solo"
 FALLBACK_NOTE_S = 8             # how long "no live opponent ..." stays on the headset
+MENU_LANG      = "both"         # race menu labels: "en" | "ja" | "both" (English + Japanese); names stay as typed
+MENU_JA        = {"NAME": "名前", "LAPS": "周回数", "OPPONENT": "対戦相手", "STEERING": "操作方法",
+                  "READY UP": "準備OK"}          # Japanese labels (same words as the head-tilt cheat sheet)
 OPPONENT_LABELS = {"solo": "SOLO", "mine": "MY BEST", "rival": "TOP RIVAL", "computer": "COMPUTER", "live": "LIVE"}
 DEFAULT_OPPONENT = "rival"      # preselected if available, else solo (TOP RIVAL falls back to the Computer run)
 COUNTDOWN_S    = 3              # READY? 3-2-1-GO, steering locked
@@ -166,7 +178,11 @@ READY_TEXT     = {"trigger": "HOLD BOTH TRIGGERS", "grip": "HOLD BOTH GRIPS"}
 DEFAULT_STEERING = "handheld"
 STEERING_PYTHON = None          # None = the Python running this script
 STEERING_OVERRIDES = {}         # extra master values for every steering script, e.g. {"PANEL_HFOV_DEG": 60}
-RACE_STEER_VALUES = {"RECENTER_ON_TRIGGER": False}   # always in the race: the trigger means READY, not re-centre
+RACE_STEER_VALUES = {"RECENTER_ON_TRIGGER": False,  # always in the race: the trigger means READY, not re-centre
+                     "BTN_INSET": 99}              # left X = quit (QUIT_HOLD_S), not inset / teleport
+QUIT_HOLD_S    = 1.0            # hold left X this long in the headset = quit to the race menu (None = off)
+QUIT_TEXT      = "hold X to quit"   # red, upper left of the headset view (hidden on projector mirrors)
+QUIT_TEXT_JA   = "Xボタン長押しで終了"   # Japanese (MENU_LANG "ja" / "both": under the English line); draft, not native-checked
 STEER_START_TIMEOUT_S = 40
 
 # ---- Players / ports ----
@@ -209,6 +225,7 @@ SPECTATOR_SIZE = (1280, 720)
 SPECTATOR_FPS  = 15
 SPECTATOR_HZ   = 20             # poses sent to the spectator per second
 PLAYER_VIEWS_ON = True          # headset views lower left (Player 1) / lower right (Player 2); toggle on the page
+VIEWS_STACK_VW = 22             # outside the race: each headset view (once connected) stacked under the Player cards, width in vw (0 = off)
 PLAYER_SIDES   = ("left", "right")   # where Player 1 / Player 2 stand (label the headsets the same way)
 BOARD_TOP_N    = 3              # best runs per leaderboard on the projector (one board per steering)
 NEW_RECORD_FX  = True           # projector: "NEW RECORD!" + confetti when a run becomes the best of its board
@@ -238,7 +255,7 @@ PERFORMANCE_PRESETS = {
     "low": {"TWIN_VIEWER": False, "TWIN_CHASE_SIZE": (960, 540), "TWIN_CHASE_FPS": 12,
             "STEER": {"MAIN_VIEW": "third", "INSET_ON": False, "CAMERA_SOURCE": None,   # 3rd person only
                       "VIDEO_MAX_FPS": 15,
-                      "BTN_VIEW": 99, "BTN_B": 99, "BTN_INSET": 99, "BTN_ANCHOR": 99}},  # A/B/X/Y off
+                      "BTN_VIEW": 99, "BTN_B": 99, "BTN_INSET": 99}},  # A/B/X off (Y = head/room screen stays on)
 }
 
 TWIN_PRESET    = {"DEFAULT_MODE": "move"}   # applied only via run_with_twin.sh (GO2_TWIN=1)
@@ -310,6 +327,8 @@ _STEER_OVR = dict(_PERF.get("STEER", {}), **STEERING_OVERRIDES, **RACE_STEER_VAL
 
 if not set(READY_BUTTONS) >= set(STEERING_SCRIPTS) or not set(STEERING_LABELS) >= set(STEERING_SCRIPTS):
     sys.exit("every STEERING_SCRIPTS name needs READY_BUTTONS and STEERING_LABELS")
+if MENU_LANG not in ("en", "ja", "both"):
+    sys.exit('MENU_LANG must be "en", "ja" or "both"')
 if DEFAULT_MODE not in _MODES:
     sys.exit(f"DEFAULT_MODE must be one of {_MODES}")
 if not LAP_CHOICES or any(int(n) < 1 for n in LAP_CHOICES) or (_LAP is None and max(LAP_CHOICES) > 1):
@@ -1090,7 +1109,9 @@ class Race:
              "group": group_text(self.laps, p.steering), "ready_buttons": list(rb),
              "hold_text": READY_TEXT.get(rb[0], "HOLD TO GET READY"), "hold_s": START_HOLD_S,
              "lobby": {"http": LOBBY_PORTS[p.k] if _USB else None, "https": LOBBY_WIFI_PORTS[p.k] if _WIFI else None},
-             "opp": None, "hint": "", "vr_menu": VR_MENU, "anon_name": f"Player {p.k + 1}"}
+             "opp": None, "hint": "", "vr_menu": VR_MENU, "anon_name": f"Player {p.k + 1}",
+             "quit_s": QUIT_HOLD_S, "quit_text": QUIT_TEXT_JA if MENU_LANG == "ja" else QUIT_TEXT,
+             "quit_text2": QUIT_TEXT_JA if MENU_LANG == "both" else None}
         v["anon_banner"] = self.ref.show_banner(self, p)            # projector mirror (?anon=1): no names
         v["anon_top"] = ([[rk, board_name(nm), tm, mine] for rk, nm, tm, mine in v["top"]] if v["top"] else None)
         left = self.live_left(now)
@@ -1265,6 +1286,28 @@ class Referee:
         for q in rest:
             Race(self, [q], "live", r.laps)       # the other player waits for a new live partner
 
+    def quit_to_menu(self, p):
+        """Headset QUIT (hold left X) or /show Cancel: this player straight back to the race menu."""
+        r = p.race
+        if r is None:
+            return
+        if r.state in ("countdown", "running"):
+            r.cancel(f"{p.tag} quit")
+        rest = [q for q in r.players if q is not p]
+        self.back_to_menu(p)
+        if r.state != "results":
+            for q in rest:                        # the other player waits for a new live partner
+                if q.race is r:
+                    Race(self, [q], "live", r.laps)
+
+    def cancel_all(self, why):
+        """/show Cancel + Mac key r: stop every race, BOTH players back to the race menu."""
+        for r in self.races():
+            r.cancel(why)
+            for p in list(r.players):
+                if p.race is r:
+                    self.back_to_menu(p)
+
     def back_to_menu(self, p):
         """Run over (MENU_AFTER_RUN): the headset page returns to the race menu, the next player can go."""
         p.race, p.ready, p.menu_now = None, False, not VR_MENU
@@ -1370,17 +1413,17 @@ class Referee:
         best["rival"] = best["rival"] or best["computer"]
         opp_sub = (f"{best[p.opp]['name']} {fmt_time(float(best[p.opp]['seconds']))}" if best.get(p.opp) else
                    (self.players[1 - p.k].name if p.opp == "live" and N_PLAYERS > 1 else ""))
-        rows = [{"label": "NAME", "value": cur_name, "lr": True,
+        rows = [{"label": MENU_JA["NAME"] if MENU_LANG == "ja" else "NAME", "label2": MENU_JA["NAME"] if MENU_LANG == "both" else "", "value": cur_name, "lr": True,
                  "anon": cur_name if cur_name in (ANONYMOUS_NAME, _VM_NEW) else "(name hidden)"},
-                {"label": "LAPS", "value": str(self.players[0].laps if (p.opp == "live" and p.k == 1) else p.laps),
+                {"label": MENU_JA["LAPS"] if MENU_LANG == "ja" else "LAPS", "label2": MENU_JA["LAPS"] if MENU_LANG == "both" else "", "value": str(self.players[0].laps if (p.opp == "live" and p.k == 1) else p.laps),
                  "lr": not (p.opp == "live" and p.k == 1)},
-                {"label": "OPPONENT", "value": OPPONENT_LABELS.get(p.opp, p.opp), "sub": opp_sub,
+                {"label": MENU_JA["OPPONENT"] if MENU_LANG == "ja" else "OPPONENT", "label2": MENU_JA["OPPONENT"] if MENU_LANG == "both" else "", "value": OPPONENT_LABELS.get(p.opp, p.opp), "sub": opp_sub,
                  "anon_sub": (opp_sub if (not opp_sub or best.get(p.opp) and reserved(best[p.opp]["name"])) else
                               opp_sub.split()[-1] if best.get(p.opp) else ""),
                  "lr": sum(1 for k in OPPONENT_LABELS if av.get(k)) > 1},
-                {"label": "STEERING", "value": STEERING_LABELS[p.steering],
+                {"label": MENU_JA["STEERING"] if MENU_LANG == "ja" else "STEERING", "label2": MENU_JA["STEERING"] if MENU_LANG == "both" else "", "value": STEERING_LABELS[p.steering],
                  "sub": "" if p.steering == p.link_steering else "opens its own page (press Enter VR once)", "lr": True},
-                {"label": "", "value": "READY UP", "lr": False}]
+                {"label": "", "value": "READY UP", "go_text": mlab("READY UP"), "lr": False}]
         kb = None if p.kb is None else {"keys": _KB, "cols": _KB_COLS, "i": p.kb["i"], "text": p.kb["text"],
                                         "upper": p.kb["upper"]}
         return {"vmenu": True, "tag": p.tag, "color": p.color, "name": p.name, "rows": rows, "row": p.vm_row,
@@ -1449,7 +1492,9 @@ class Referee:
                 p.race.player_ready(p)
             if d["page"].get("new_race") and p.race.state == "results":
                 self.back_to_menu(p)
-            if d["page"].get("menu"):
+            if d["page"].get("quit") and QUIT_HOLD_S:
+                self.quit_to_menu(p)
+            elif d["page"].get("menu"):
                 self.leave_race(p)
                 p.vm_row, p.kb = 0, None
 
@@ -1579,7 +1624,7 @@ class Referee:
         return {"mode": mode, "players": ps, "boards": boards, "group_steering": steering, "urls": urls,
                 "record": ({k: v for k, v in fx.items() if k != "until"} if fx else None),
                 "course": _COURSE, "spectator": {"on": self.spectator_on, "alive": spec_alive, "port": SPECTATOR_PORT},
-                "views": self.views_on, "video": "/attract.mp4", "twin": _TWIN,
+                "views": self.views_on, "stack_vw": VIEWS_STACK_VW, "video": "/attract.mp4", "twin": _TWIN,
                 "clip": f"/results/{clip}.mp4" if clip else None, "clip_loop_s": _CLIP_LOOP_S,
                 "msg": self.msg if (now < self.msg_until and SHOW_NAMES) else ""}
 
@@ -1600,8 +1645,7 @@ class Referee:
                 if r.state in ("ready", "results") and (not r.live or len(r.players) == 2):
                     r.start_countdown("Mac key g")
         elif ch == "r":
-            for r in self.races():
-                r.cancel("Mac key r")
+            self.cancel_all("Cancel / Mac key r")
         elif ch == FORGET_KEY:
             self.forget_headsets()
         elif ch in ("q", "\x1b"):
@@ -1655,6 +1699,12 @@ class Referee:
         return {"players": ps, "course": _COURSE, "msg": self.msg if now < self.msg_until else ""}
 
 
+def mlab(en):
+    """Menu label in MENU_LANG: "NAME", "名前" or "NAME  名前"."""
+    ja = MENU_JA.get(en, en)
+    return ja if MENU_LANG == "ja" else f"{en}  {ja}" if MENU_LANG == "both" and ja != en else en
+
+
 # ---- Web pages ---------------------------------------------------------------------
 LOBBY = r"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Go2 race menu</title><style>
@@ -1669,13 +1719,13 @@ small{color:#9a9a9a;font-size:16px}#msg{margin-top:12px;font-size:22px}.err{colo
 #conn.ok{background:#1d3a1d;color:#8f8}#conn.bad{background:#4a1515;color:#fbb}</style></head><body>
 <div id="conn" class="bad">connecting to the race on the Mac...</div>
 <h1 id="title">Go2 race</h1>
-<div class="row"><div class="lab">NAME</div><div id="names"></div>
+<div class="row"><div class="lab">__L_NAME__</div><div id="names"></div>
  <div><button id="newb">+ new name</button><span id="newbox" style="display:none"><input id="newn" placeholder="type your name">
  <button id="news">SAVE</button></span></div></div>
-<div class="row"><div class="lab">LAPS <small id="lapnote"></small></div><div id="laps"></div></div>
-<div class="row"><div class="lab">OPPONENT</div><div id="opp"></div></div>
-<div class="row"><div class="lab">STEERING</div><div id="steer"></div></div>
-<button id="go">READY UP &#9654;</button><div id="msg"></div>
+<div class="row"><div class="lab">__L_LAPS__ <small id="lapnote"></small></div><div id="laps"></div></div>
+<div class="row"><div class="lab">__L_OPPONENT__</div><div id="opp"></div></div>
+<div class="row"><div class="lab">__L_STEERING__</div><div id="steer"></div></div>
+<button id="go">__L_READY UP__ &#9654;</button><div id="msg"></div>
 __SWITCH__<script>
 let ws, st = null, sentStored = false, held = false, pending = false;
 const $ = (i) => document.getElementById(i);
@@ -1832,6 +1882,7 @@ SHOW = r"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport
 .gh{font-size:1.1vw;color:#ccc;margin-top:.3vw}
 #count{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:18vw;font-weight:900;color:#ffd23f;text-shadow:0 0 3vw #000}
 #views{position:fixed;left:0;right:0;bottom:2vh;display:none;justify-content:space-between;padding:0 2vw;pointer-events:none}
+#views.stack{left:auto;right:3vw;bottom:auto;flex-direction:column;gap:1.2vh;padding:0}#views.stack .view{width:var(--sw,22vw)}
 .view{width:27vw;aspect-ratio:16/9;border:.35vw solid;border-radius:.8vw;overflow:hidden;background:#000;position:relative}
 .view iframe{width:200%;height:200%;border:0;transform:scale(.5);transform-origin:0 0;pointer-events:none}
 .view span{position:absolute;left:.6vw;bottom:.4vw;font-weight:800;font-size:1.3vw;text-shadow:0 0 .4vw #000}
@@ -1942,12 +1993,17 @@ function render() {
   const cd = active.find(p => p.count !== null && p.count !== undefined) , go = active.some(p => p.go);
   $('count').style.display = (cd || go) ? 'flex' : 'none'; $('count').textContent = go ? 'GO!' : (cd ? cd.count : '');
   // headset views lower left / right (Player 1 left, Player 2 right)
-  $('views').style.display = (race && st.views) ? 'flex' : 'none';
+  const stack = !race && !res && st.views && st.stack_vw > 0;   // outside the race: stacked under the Player cards
+  const vw = $('views'); vw.className = stack ? 'stack' : '';
+  if (stack) { const pb = $('players').getBoundingClientRect(); vw.style.top = (pb.bottom + innerHeight * 0.012) + 'px';
+    vw.style.setProperty('--sw', st.stack_vw + 'vw'); } else vw.style.top = '';
+  vw.style.display = (race && st.views) || (stack && st.players.some(p => p.mirror)) ? 'flex' : 'none';
   if (!$('views').children.length) st.players.forEach((p, i) => { const d = document.createElement('div');
     d.className = 'view'; d.style.borderColor = p.color; d.style.order = p.side === 'left' ? 0 : 2;
     d.innerHTML = `<iframe></iframe><span style="color:${p.color}">${p.label}</span>`; $('views').appendChild(d); views[i] = d; });
-  st.players.forEach((p, i) => { const d = views[i], f = d.querySelector('iframe'), src = (race && st.views && p.mirror) ? p.mirror : 'about:blank';
-    d.style.visibility = (race && p.mirror) ? 'visible' : 'hidden';
+  st.players.forEach((p, i) => { const d = views[i], f = d.querySelector('iframe'), src = ((race || stack) && st.views && p.mirror) ? p.mirror : 'about:blank';
+    d.style.visibility = ((race || stack) && p.mirror) ? 'visible' : 'hidden'; d.style.display = (stack && !p.mirror) ? 'none' : '';
+    d.style.order = stack ? i : (p.side === 'left' ? 0 : 2);
     if (f.dataset.src !== src) { f.dataset.src = src; f.src = src; } });
   // results
   $('results').style.display = res ? 'flex' : 'none';
@@ -2014,7 +2070,10 @@ def make_lobby_app(ref, p):
             sw = ('<div style="margin-top:28px"><a id="swl" style="color:#9a9a9a;font-size:18px">switch player</a></div>'
                   "<script>document.getElementById('swl').href = location.protocol + '//' + location.hostname"
                   f" + ':{jp}/join?pick=1';</script>")
-        return web.Response(text=LOBBY.replace("__SWITCH__", sw), content_type="text/html")
+        page = LOBBY.replace("__SWITCH__", sw)
+        for _k in MENU_JA:
+            page = page.replace(f"__L_{_k}__", mlab(_k))
+        return web.Response(text=page, content_type="text/html")
 
     async def desk(_r):
         return web.Response(text=DESK.replace("__FORGET_KEY__", FORGET_KEY), content_type="text/html")
